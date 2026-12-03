@@ -419,6 +419,7 @@ body{font-variation-settings:"CRSV" 0,"SHRP" 0;font-synthesis:none}
 [data-unified-sheet]>.popup-sheet-body{min-height:0;flex:1 1 auto;padding:0 24px calc(24px + env(safe-area-inset-bottom,0px));max-height:none!important;overflow-y:hidden;overscroll-behavior:contain}
 [data-unified-sheet].popup-at-top>.popup-sheet-body{overflow-y:auto}
 [data-unified-sheet]:not(.popup-overflow)>.popup-sheet-body{overflow-y:auto}
+#regionalTerms[data-unified-sheet]>.popup-sheet-body{padding-bottom:calc(40px + env(safe-area-inset-bottom,0px))}
 #regionalTerms[data-unified-sheet] .close{display:grid;position:absolute;top:16px;right:16px;width:32px;height:32px;min-height:32px;padding:0;border:0;border-radius:50%;background:#ffffff80;color:#06112e;font:300 24px/1 Geologica,system-ui}
 
 /* Menu uses the same expanding glass surface and close control. */
@@ -629,6 +630,8 @@ dialog .close,dialog .install-prompt-close,#countryPage .country-return{
 #stage .designed-progress>.progress-caption{flex:0 0 auto;margin-top:calc(20px / var(--slide-fit,1));align-items:center}
 
 #stage .stability-steps-page .steps-art{translate:0 calc(16px / var(--slide-fit,1))}
+
+#stage .presentation-cover .cover-start{bottom:42px}
 </style><style>#programVideo{position:fixed;inset:0;width:100%;height:100dvh;max-width:none;max-height:none;margin:0;padding:0;border:0;border-radius:0;background:#101010;color:#fff;overflow:hidden}
 #programVideo::backdrop{background:#000}
 .video-screen{position:relative;width:100%;aspect-ratio:16/9;background:#000;margin-top:0;display:flex;align-items:center;justify-content:center}
@@ -673,7 +676,7 @@ decks.programs={"title": "Программы развития бизнеса", "
   const cardCenterX=b.left+(515.3912+395.1629/2)*b.width/1402;
   const screen=cover.getBoundingClientRect();
   art.style.setProperty('--cover-center-x',((screen.left+screen.width/2-cardCenterX)/scale)+'px');
-  probe.remove();label.remove();art.style.setProperty('--cover-safe-offset',((correction-24)/scale)+'px');
+  probe.remove();label.remove();art.style.setProperty('--cover-safe-offset',((correction-48)/scale)+'px');
  }
  const schedule=()=>{if(!scheduled){scheduled=true;requestAnimationFrame(measure)}};
  window.coverLayoutObserver=new ResizeObserver(schedule);window.coverLayoutObserver.observe(cover);window.coverLayoutObserver.observe(title);
