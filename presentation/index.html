@@ -667,16 +667,22 @@ decks.programs={"title": "Программы развития бизнеса", "
   label.style.setProperty('animation','none','important');label.style.translate='0px';label.style.visibility='hidden';label.style.marginTop='0px';
   cover.append(probe,label);
   const headerBottom=Math.max(...[...document.querySelectorAll('#viewer>header button')].filter(e=>e.getBoundingClientRect().height>0).map(e=>e.getBoundingClientRect().bottom));
-  const logoCorrection=Math.max(0,headerBottom+40-label.querySelector('h1').getBoundingClientRect().top);
-  title.style.setProperty('--logo-safe-offset',logoCorrection+'px');label.style.marginTop=logoCorrection+'px';
   const b=gold.getBoundingClientRect(),unit=Math.min(b.width/1402,b.height/1122);
   const cardTop=b.top+(b.height-1122*unit)/2+571*unit;
-  const logoBottom=label.querySelector('p').getBoundingClientRect().bottom;
-  const correction=Math.max(0,logoBottom+24-cardTop),scale=parseFloat(getComputedStyle(art).scale)||1;
+  const heading=label.querySelector('h1').getBoundingClientRect(),subtitle=label.querySelector('p').getBoundingClientRect();
+  const textHeight=subtitle.bottom-heading.top;
+  const viewportHeight=document.querySelector('#stage').clientHeight;
+  const tallRatio=Math.max(0,Math.min(1,(viewportHeight-550)/250));
+  // Keep the compact collage lower; lift it gradually on taller screens.
+  // Text and artwork safety takes precedence over the requested decorative lift.
+  const shift=Math.max(-48*tallRatio,headerBottom+textHeight+48-cardTop);
+  const textTop=headerBottom+(cardTop+shift-headerBottom-textHeight)/2;
+  title.style.setProperty('--logo-safe-offset',(textTop-heading.top)+'px');
+  const scale=parseFloat(getComputedStyle(art).scale)||1;
   const cardCenterX=b.left+(515.3912+395.1629/2)*b.width/1402;
   const screen=cover.getBoundingClientRect();
   art.style.setProperty('--cover-center-x',((screen.left+screen.width/2-cardCenterX)/scale)+'px');
-  probe.remove();label.remove();art.style.setProperty('--cover-safe-offset',((correction-48)/scale)+'px');
+  probe.remove();label.remove();art.style.setProperty('--cover-safe-offset',(shift/scale)+'px');
  }
  const schedule=()=>{if(!scheduled){scheduled=true;requestAnimationFrame(measure)}};
  window.coverLayoutObserver=new ResizeObserver(schedule);window.coverLayoutObserver.observe(cover);window.coverLayoutObserver.observe(title);
