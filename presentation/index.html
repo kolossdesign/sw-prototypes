@@ -54,7 +54,7 @@
 @keyframes branchSway{from{transform:rotate(-24.53deg)}to{transform:rotate(-21.8deg)}}
 @keyframes pineSway{from{transform:rotate(-1deg)}to{transform:rotate(2deg)}}
 /* Cover: the existing collage animation remains intact; the menu follows the reference. */
-#viewer>header{height:48px;min-height:48px!important;left:16px;right:16px;top:16px;padding:0!important;display:flex;align-items:center;gap:0;color:var(--ink);border: .869px solid #ffffffe6;border-radius:8px;background:radial-gradient(at 50% 90%,#dee3e699,#f5f5fa99);backdrop-filter:blur(14.25px);box-shadow:3px 3px 12px #0000001a;box-sizing:border-box}
+#viewer>header{height:48px;min-height:48px!important;left:16px;right:16px;top:16px;padding:0!important;display:flex;align-items:center;gap:0;color:var(--ink);border: .869px solid #ffffffe6;border-radius:12px;background:radial-gradient(at 50% 90%,#dee3e699,#f5f5fa99);backdrop-filter:blur(14.25px);box-shadow:3px 3px 12px #0000001a;box-sizing:border-box}
 #viewer.on-cover>header{border:0;background:transparent;backdrop-filter:none;box-shadow:none}
 #viewer>header>.row{display:none!important}
 #viewer>header #back{order:0;margin:0;flex:0 0 48px;width:48px;height:48px;border:0;border-radius:8px;background:transparent!important;color:var(--ink);padding:12px!important;box-shadow:none}
@@ -625,8 +625,8 @@ dialog .close,dialog .install-prompt-close,#countryPage .country-return{
 }
 
 /* Keep the benefit caption directly below the monthly cards. */
-#stage .designed-progress>.months-scroll{padding-bottom:0}
-#stage .designed-progress>.progress-caption{flex:0 0 auto;margin-top:calc(40px / var(--slide-fit,1));align-items:center}
+#stage .designed-progress>.months-scroll{padding-bottom:calc(20px / var(--slide-fit,1))}
+#stage .designed-progress>.progress-caption{flex:0 0 auto;margin-top:calc(20px / var(--slide-fit,1));align-items:center}
 
 #stage .stability-steps-page .steps-art{translate:0 calc(16px / var(--slide-fit,1))}
 </style><style>#programVideo{position:fixed;inset:0;width:100%;height:100dvh;max-width:none;max-height:none;margin:0;padding:0;border:0;border-radius:0;background:#101010;color:#fff;overflow:hidden}
