@@ -679,7 +679,7 @@ dialog .close,dialog .install-prompt-close,#countryPage .country-return{
 #stage .scroll-cue-track.swipe-finger svg{width:38px;height:48px;margin:0;animation:none;overflow:visible}
 #stage .swipe-finger-motion{animation:swipeFingerMotion 2.2s ease-in-out infinite}
 #stage .swipe-touch{animation:swipeFingerTouch 2.2s linear infinite}
-@keyframes swipeFingerMotion{0%,12%{transform:translateY(12px)}55%,65%{transform:translateY(-16px)}92%,100%{transform:translateY(12px)}}
+@keyframes swipeFingerMotion{0%,12%{transform:translateY(12px)}55%,65%{transform:translateY(-9px)}92%,100%{transform:translateY(12px)}}
 @keyframes swipeFingerTouch{0%,7%{opacity:0}12%,55%{opacity:1}63%,100%{opacity:0}}
 @media(prefers-reduced-motion:reduce){#stage .swipe-finger-motion,#stage .swipe-touch{animation:none}#stage .swipe-touch{opacity:0}}
 
@@ -691,6 +691,8 @@ dialog .close,dialog .install-prompt-close,#countryPage .country-return{
 
 /* A shared footer baseline, below the reserved content area on internal pages. */
 #viewer #headerInfo{bottom:calc(12px + max(var(--device-safe-bottom,0px),env(safe-area-inset-bottom,0px)))}
+/* No backdrop blur beneath the main cover swipe cue. */
+#stage .presentation-cover .scroll-cue::before{content:none;backdrop-filter:none;-webkit-backdrop-filter:none}
 </style><style>#programVideo{position:fixed;inset:0;width:100%;height:100dvh;max-width:none;max-height:none;margin:0;padding:0;border:0;border-radius:0;background:#101010;color:#fff;overflow:hidden}
 #programVideo::backdrop{background:#000}
 .video-screen{position:relative;width:100%;aspect-ratio:16/9;background:#000;margin-top:0;display:flex;align-items:center;justify-content:center}
