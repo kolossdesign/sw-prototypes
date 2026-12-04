@@ -649,7 +649,7 @@ dialog .close,dialog .install-prompt-close,#countryPage .country-return{
 
 #stage .scroll-cue{background:transparent!important;background-image:none!important;box-shadow:none!important}
 #stage .scroll-cue-track{border-width:2.5px;background:transparent!important}
-#stage .presentation-cover .cover-start.scroll-cue{bottom:34px}
+#stage .presentation-cover .cover-start.scroll-cue{bottom:calc(2px + var(--device-safe-bottom,0px))}
 #stage .next-program-cue{bottom:calc(2px + var(--device-safe-bottom,0px))}
 /* Feather the backdrop blur rather than clipping it to the old button shape. */
 #stage .scroll-cue{backdrop-filter:none!important;-webkit-backdrop-filter:none!important;isolation:isolate;border-radius:0!important}
@@ -660,7 +660,7 @@ dialog .close,dialog .install-prompt-close,#countryPage .country-return{
 #stage .scroll-cue-track{scale:.8;transform-origin:center; margin-top:-4px;margin-bottom:-4px}
 
 /* Reserve a footer for navigation, independent of slide content. */
-#stage .has-next-program-cue .scroll-card{--next-cue-space:84px}
+#stage .has-next-program-cue .scroll-card{--next-cue-space:60px}
 #stage .has-next-program-cue .scroll-card>.slide-fit-content{height:calc((100dvh - 96px - var(--heading-shift,0px) - var(--device-safe-top,0px) - var(--device-safe-bottom,0px) - var(--next-cue-space)) / var(--slide-fit,1))!important}
 #stage .has-next-program-cue .scroll-card{max-height:calc(100% - var(--next-cue-space) - var(--device-safe-bottom,0px));overflow:hidden!important}
 /* On compact covers the collage sits behind the cue: keep its foreground legible. */
@@ -670,6 +670,27 @@ dialog .close,dialog .install-prompt-close,#countryPage .country-return{
  #stage .presentation-cover .scroll-cue-track{filter:drop-shadow(0 0 2px #f1f1f8) drop-shadow(0 0 5px #f1f1f8)}
  #stage .presentation-cover .scroll-cue-label{text-shadow:0 0 3px #f1f1f8,0 0 7px #f1f1f8,0 0 12px #f1f1f8}
 }
+
+/* Keep the smaller content reserve without a section navigation cue. */
+#stage .next-program-cue{visibility:hidden!important;pointer-events:none!important}
+
+/* Swipe demonstration: touch on the upward stroke, lifted finger on return. */
+#stage .scroll-cue-track.swipe-finger{width:38px;height:48px;border:0;border-radius:0;overflow:visible;scale:1;margin:0}
+#stage .scroll-cue-track.swipe-finger svg{width:38px;height:48px;margin:0;animation:none;overflow:visible}
+#stage .swipe-finger-motion{animation:swipeFingerMotion 2.2s ease-in-out infinite}
+#stage .swipe-touch{animation:swipeFingerTouch 2.2s linear infinite}
+@keyframes swipeFingerMotion{0%,12%{transform:translateY(12px)}55%,65%{transform:translateY(-16px)}92%,100%{transform:translateY(12px)}}
+@keyframes swipeFingerTouch{0%,7%{opacity:0}12%,55%{opacity:1}63%,100%{opacity:0}}
+@media(prefers-reduced-motion:reduce){#stage .swipe-finger-motion,#stage .swipe-touch{animation:none}#stage .swipe-touch{opacity:0}}
+
+#stage .swipe-finger-angle{transform:rotate(-22deg);transform-origin:24px 37px}
+/* Anchor the gesture to the fingertip/contact, not the hand silhouette. */
+#stage .scroll-cue-track.swipe-finger{width:48px;height:48px}
+#stage .scroll-cue-track.swipe-finger svg{position:relative;left:8.8px;width:38px;height:48px}
+#stage .swipe-finger-angle{transform-origin:19px 17px}
+
+/* A shared footer baseline, below the reserved content area on internal pages. */
+#viewer #headerInfo{bottom:calc(12px + max(var(--device-safe-bottom,0px),env(safe-area-inset-bottom,0px)))}
 </style><style>#programVideo{position:fixed;inset:0;width:100%;height:100dvh;max-width:none;max-height:none;margin:0;padding:0;border:0;border-radius:0;background:#101010;color:#fff;overflow:hidden}
 #programVideo::backdrop{background:#000}
 .video-screen{position:relative;width:100%;aspect-ratio:16/9;background:#000;margin-top:0;display:flex;align-items:center;justify-content:center}
@@ -809,7 +830,7 @@ $('quickInstall').onclick=()=> $('installHelp').onclick();$('languageButton').on
  let vertical=0,horizontal=0,lockedUntil=0,start=null;
  const stage=document.getElementById('stage');
  const panels=()=>[...stage.children];
- const scrollCue=label=>'<span class="scroll-cue-track" aria-hidden="true"><svg viewBox="0 0 16 24" fill="none"><path d="M6.5 2h3v11l3-3 2 2-6.5 7L1.5 12l2-2 3 3Z" fill="currentColor"/></svg></span><span class="scroll-cue-label">'+label+'</span>';
+ const scrollCue=label=>'<span class="scroll-cue-track swipe-finger" aria-hidden="true"><svg viewBox="0 0 48 60" fill="none"><g class="swipe-finger-motion"><g class="swipe-finger-angle"><g class="swipe-touch"><circle cx="19" cy="17" r="12" stroke="currentColor" stroke-width="2.5" opacity=".85"/><circle cx="19" cy="17" r="7" fill="currentColor" opacity=".4"/></g><path class="swipe-hand" d="M16 35V17a3 3 0 0 1 6 0v15-7a3 3 0 0 1 6 0v8-6a3 3 0 0 1 6 0v7-4a3 3 0 0 1 6 0v12c0 8-5 13-12 13h-4c-4 0-7-2-10-5L5 40c-4-4 0-8 4-5l7 5" fill="#fff" stroke="#171717" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/></g></g></svg></span><span class="scroll-cue-label">'+label+'</span>';
 
  let cancelScrollPreview=()=>{};
  function previewHorizontalScroll(page){
@@ -915,8 +936,8 @@ $('quickInstall').onclick=()=> $('installHelp').onclick();$('languageButton').on
    art.style.bottom='auto';
   });
 
-  const cue=stage.querySelector('.has-next-program-cue>.next-program-cue:not([hidden]) .scroll-cue-track'),info=document.getElementById('headerInfo');
-  if(info){if(cue){const r=cue.getBoundingClientRect();info.style.bottom=(h-(r.top+r.height/2)-info.offsetHeight/2)+'px'}else info.style.removeProperty('bottom')}
+  const info=document.getElementById('headerInfo');
+  if(info)info.style.removeProperty('bottom');
  }
  function go(v,h=0,animate=true){
   cancelScrollPreview();
@@ -940,7 +961,7 @@ $('quickInstall').onclick=()=> $('installHelp').onclick();$('languageButton').on
  function setup(){
   stage.onscroll=null;
   panels().forEach(p=>{p.querySelectorAll('.scroll-card').forEach(c=>{c.hidden=false;c.inert=false;if(!c.classList.contains('program-cover')&&!c.querySelector(':scope>.slide-fit-content')){const wrap=document.createElement('div');wrap.className='slide-fit-content';wrap.append(...c.childNodes);c.append(wrap)}})});
-  const cover=stage.querySelector('.cover-start');if(cover){cover.classList.add('scroll-cue');cover.innerHTML=scrollCue('К программам');cover.onclick=()=>go(1,0)}
+  const cover=stage.querySelector('.cover-start');if(cover){cover.classList.add('scroll-cue');cover.innerHTML=scrollCue('Листайте для просмотра');cover.setAttribute('aria-label','Листайте для просмотра');cover.onclick=()=>go(1,0)}
   panels().forEach((panel,index)=>{
    if(panel.classList.contains('presentation-cover')||index===panels().length-1||panel.querySelector(':scope>.next-program-cue'))return;
    const cue=document.createElement('button');cue.type='button';cue.className='scroll-cue next-program-cue';cue.setAttribute('aria-label','К следующей программе');cue.innerHTML=scrollCue('К следующей программе');cue.hidden=true;cue.onclick=()=>go(index+1,0);panel.append(cue);
