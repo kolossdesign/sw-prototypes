@@ -636,6 +636,40 @@ dialog .close,dialog .install-prompt-close,#countryPage .country-return{
 #stage .presentation-cover .wheel-right{translate:calc(-58.891px * var(--collage-unit,1)) 0}
 #stage .presentation-cover .wheel-left{translate:calc(-11px * var(--collage-unit,1)) 0}
 #stage .presentation-cover .wheel-gold{left:calc(-.64% + 5px * var(--collage-unit,1));margin-left:calc(-7px * var(--collage-unit,1))}
+
+/* A shared downwards gesture cue, with a matching clickable destination. */
+#stage .scroll-cue{position:absolute;left:50%;transform:translateX(-50%);z-index:8;display:flex;flex-direction:column;align-items:center;gap:7px;min-height:0;width:max-content;max-width:90%;padding:5px 12px;border:0;border-radius:0;background:transparent;box-shadow:none;color:#646868;font:400 14px/1.3 Geologica,system-ui;cursor:pointer}
+#stage .scroll-cue[hidden]{display:none!important}
+#stage .scroll-cue-track{display:block;width:23px;height:40px;border:1.5px solid currentColor;border-radius:13px;overflow:hidden}
+#stage .scroll-cue-track svg{display:block;width:15px;height:23px;margin:2px auto 0;animation:scrollCueArrow 1.8s ease-in-out infinite}
+#stage .scroll-cue-label{display:block;white-space:nowrap}
+#stage .next-program-cue{bottom:calc(10px + var(--device-safe-bottom,0px))}
+@keyframes scrollCueArrow{0%,100%{translate:0 0;opacity:1}55%{translate:0 9px;opacity:1}}
+@media(prefers-reduced-motion:reduce){#stage .scroll-cue-track svg{animation:none}}
+
+#stage .scroll-cue{background:transparent!important;background-image:none!important;box-shadow:none!important}
+#stage .scroll-cue-track{border-width:2.5px;background:transparent!important}
+#stage .presentation-cover .cover-start.scroll-cue{bottom:34px}
+#stage .next-program-cue{bottom:calc(2px + var(--device-safe-bottom,0px))}
+/* Feather the backdrop blur rather than clipping it to the old button shape. */
+#stage .scroll-cue{backdrop-filter:none!important;-webkit-backdrop-filter:none!important;isolation:isolate;border-radius:0!important}
+#stage .scroll-cue::before{content:'';position:absolute;inset:-18px -28px;z-index:-1;pointer-events:none;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);mask-image:radial-gradient(ellipse at center,#000 20%,transparent 72%);-webkit-mask-image:radial-gradient(ellipse at center,#000 20%,transparent 72%)}
+/* Keep both the arrow and its caption centered, without old button span offsets. */
+#stage .scroll-cue{left:50%!important;right:auto!important;transform:translateX(-50%)!important;text-align:center;padding:5px 12px!important}
+#stage .scroll-cue>span{margin-left:0!important;margin-right:0!important}
+#stage .scroll-cue-track{scale:.8;transform-origin:center; margin-top:-4px;margin-bottom:-4px}
+
+/* Reserve a footer for navigation, independent of slide content. */
+#stage .has-next-program-cue .scroll-card{--next-cue-space:84px}
+#stage .has-next-program-cue .scroll-card>.slide-fit-content{height:calc((100dvh - 96px - var(--heading-shift,0px) - var(--device-safe-top,0px) - var(--device-safe-bottom,0px) - var(--next-cue-space)) / var(--slide-fit,1))!important}
+#stage .has-next-program-cue .scroll-card{max-height:calc(100% - var(--next-cue-space) - var(--device-safe-bottom,0px));overflow:hidden!important}
+/* On compact covers the collage sits behind the cue: keep its foreground legible. */
+@media(max-height:650px){
+ #stage .presentation-cover .scroll-cue{color:#06112e!important}
+ #stage .presentation-cover .scroll-cue::before{inset:-22px -34px;backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px)}
+ #stage .presentation-cover .scroll-cue-track{filter:drop-shadow(0 0 2px #f1f1f8) drop-shadow(0 0 5px #f1f1f8)}
+ #stage .presentation-cover .scroll-cue-label{text-shadow:0 0 3px #f1f1f8,0 0 7px #f1f1f8,0 0 12px #f1f1f8}
+}
 </style><style>#programVideo{position:fixed;inset:0;width:100%;height:100dvh;max-width:none;max-height:none;margin:0;padding:0;border:0;border-radius:0;background:#101010;color:#fff;overflow:hidden}
 #programVideo::backdrop{background:#000}
 .video-screen{position:relative;width:100%;aspect-ratio:16/9;background:#000;margin-top:0;display:flex;align-items:center;justify-content:center}
@@ -679,7 +713,7 @@ decks.programs={"title": "Программы развития бизнеса", "
   const tallRatio=Math.max(0,Math.min(1,(viewportHeight-550)/250));
   // Keep the compact collage lower; lift it gradually on taller screens.
   // Text and artwork safety takes precedence over the requested decorative lift.
-  const shift=Math.max(-48*tallRatio,headerBottom+textHeight+48-cardTop);
+  const shift=Math.max(-48*tallRatio-28,headerBottom+textHeight+48-cardTop);
   const textTop=headerBottom+(cardTop+shift-headerBottom-textHeight)/2;
   title.style.setProperty('--logo-safe-offset',(textTop-heading.top)+'px');
   const scale=parseFloat(getComputedStyle(art).scale)||1;
@@ -775,11 +809,40 @@ $('quickInstall').onclick=()=> $('installHelp').onclick();$('languageButton').on
  let vertical=0,horizontal=0,lockedUntil=0,start=null;
  const stage=document.getElementById('stage');
  const panels=()=>[...stage.children];
+ const scrollCue=label=>'<span class="scroll-cue-track" aria-hidden="true"><svg viewBox="0 0 16 24" fill="none"><path d="M6.5 2h3v11l3-3 2 2-6.5 7L1.5 12l2-2 3 3Z" fill="currentColor"/></svg></span><span class="scroll-cue-label">'+label+'</span>';
+
+ let cancelScrollPreview=()=>{};
+ function previewHorizontalScroll(page){
+  cancelScrollPreview();
+  if(matchMedia('(prefers-reduced-motion:reduce)').matches)return;
+  let timer,frame,stopped=false,started=false,rows=[];
+  page.dataset.scrollPreview='pending';
+  const styles=new Map();
+  const stop=()=>{if(stopped)return;stopped=true;if(page.dataset.scrollPreview!=='complete')page.dataset.scrollPreview='cancelled';clearTimeout(timer);cancelAnimationFrame(frame);for(const [row,style] of styles){row.scrollLeft=style.start;row.style.scrollSnapType=style.snap;row.style.scrollBehavior=style.behavior}for(const event of ['pointerdown','touchstart','wheel','keydown'])page.removeEventListener(event,onInput,true)};
+  cancelScrollPreview=stop;
+  function onInput(event){if(event.type==='wheel'&&!started){clearTimeout(timer);timer=setTimeout(ready,100);return}stop()}
+  for(const event of ['pointerdown','touchstart','wheel','keydown'])page.addEventListener(event,onInput,{passive:true,capture:true});
+  function ready(){
+   if(stopped)return;
+   if(!page.isConnected||!page.getClientRects().length){stop();return}
+   // A modal can cover a freshly opened slide; postpone rather than discard its hint.
+   if(document.querySelector('dialog[open]')){timer=setTimeout(ready,200);return}
+   rows=[...page.querySelectorAll('*')].filter(row=>/^(auto|scroll)$/.test(getComputedStyle(row).overflowX)&&row.clientWidth>0&&row.scrollWidth>row.clientWidth+2);
+   if(!rows.length){stop();return}
+   for(const row of rows){styles.set(row,{snap:row.style.scrollSnapType,behavior:row.style.scrollBehavior,start:0});row.style.scrollSnapType='none';row.style.scrollBehavior='auto';row.scrollLeft=0}
+   started=true;page.dataset.scrollPreview='running';const begin=performance.now();
+   function tick(now){if(stopped)return;if(document.querySelector('dialog[open]')){for(const [row,style] of styles)row.scrollLeft=style.start;stop();return}const t=Math.min(1,(now-begin)/1400),progress=(1-Math.cos(2*Math.PI*t))/2;for(const [row,style] of styles){const right=row.scrollWidth-row.clientWidth-style.start;const distance=right>8?Math.min(64,right):-Math.min(64,style.start);row.scrollLeft=style.start+distance*progress}if(t<1)frame=requestAnimationFrame(tick);else{for(const [row,style] of styles)row.scrollLeft=style.start;page.dataset.scrollPreview='complete';stop()}}
+   frame=requestAnimationFrame(tick);
+  }
+  timer=setTimeout(ready,100);
+ }
+
  function updateHeader(){
   const pages=panels(),active=pages[vertical];if(!active)return;
   let infoButton=document.getElementById('headerInfo');
   if(!infoButton){infoButton=document.createElement('button');infoButton.id='headerInfo';infoButton.innerHTML='<span aria-hidden="true">i</span>';infoButton.hidden=true;document.getElementById('viewer').append(infoButton)}
   const activeCard=active.querySelectorAll('.scroll-card')[horizontal];
+  for(const panel of pages){const cue=panel.querySelector(':scope>.next-program-cue');if(cue){cue.hidden=panel!==active||horizontal!==panel.querySelectorAll('.scroll-card').length-1;panel.classList.toggle('has-next-program-cue',!cue.hidden)}}
   const info=active.querySelector('.design-info');
   const showInfo=!!info&&!!activeCard&&!activeCard.classList.contains('program-cover');
   infoButton.hidden=!showInfo;document.getElementById('viewer').classList.toggle('has-header-info',showInfo);
@@ -797,6 +860,12 @@ $('quickInstall').onclick=()=> $('installHelp').onclick();$('languageButton').on
   const slideScale=h<650?Math.max(.85,1-(650-h)*.0005):h>750?1+(h-750)*.0006:1;
   stage.style.setProperty('--slide-fit',slideScale);
   const largeScreen=Math.max(0,Math.min(1,(h-550)/250));stage.style.setProperty('--large-screen-ratio',largeScreen);stage.style.setProperty('--cover-art-scale',1.3820125*(1+.05*largeScreen));
+  stage.querySelectorAll('.scroll-card>.slide-fit-content').forEach(wrap=>{wrap.style.removeProperty('--slide-fit');wrap.style.scale=''})
+  stage.querySelectorAll('.has-next-program-cue .designed-progress').forEach(host=>{
+   const wrap=host.closest('.slide-fit-content'),last=host.querySelector('.progress-caption');if(!wrap||!last||!host.offsetHeight)return;
+   const available=wrap.clientHeight*slideScale,needed=(last.offsetTop+last.offsetHeight)*slideScale;
+   if(needed>available)wrap.style.setProperty('--slide-fit',slideScale*available/needed);
+  });
   stage.querySelectorAll('.designed-bonus').forEach(host=>{
    if(!host.offsetHeight)return;
    const mentor=host.querySelector('.fixed-mentor'),scroll=host.querySelector('.bonus-scroll'),diagram=host.querySelector('.bonus-diagram'),groups=host.querySelector('.bonus-groups'),connector=host.querySelector('.bonus-live-connector'),stem=host.querySelector('.mentor-live-stem');
@@ -826,6 +895,11 @@ $('quickInstall').onclick=()=> $('installHelp').onclick();$('languageButton').on
    connector.style.top=(junction-diagramTop)+'px';connector.style.height=(endY-junction)+'px';
    stem.style.top=mentorBottom+'px';stem.style.height=(junction-mentorBottom+1)+'px';
   });
+  stage.querySelectorAll('.has-next-program-cue .designed-bonus').forEach(host=>{
+   const wrap=host.closest('.slide-fit-content'),groups=host.querySelector('.bonus-groups');if(!wrap||!groups||!host.offsetHeight)return;
+   const available=wrap.clientHeight*slideScale,needed=groups.getBoundingClientRect().bottom-wrap.getBoundingClientRect().top;
+   if(needed>available)wrap.style.scale=available/needed;
+  });
   stage.querySelectorAll('.designed-steps').forEach(host=>{
    if(!host.offsetHeight)return;
    const text=host.querySelector('ol'),art=host.querySelector('.steps-art');if(!text||!art)return;
@@ -841,14 +915,17 @@ $('quickInstall').onclick=()=> $('installHelp').onclick();$('languageButton').on
    art.style.bottom='auto';
   });
 
+  const cue=stage.querySelector('.has-next-program-cue>.next-program-cue:not([hidden]) .scroll-cue-track'),info=document.getElementById('headerInfo');
+  if(info){if(cue){const r=cue.getBoundingClientRect();info.style.bottom=(h-(r.top+r.height/2)-info.offsetHeight/2)+'px'}else info.style.removeProperty('bottom')}
  }
  function go(v,h=0,animate=true){
+  cancelScrollPreview();
   const pages=panels();if(!pages.length)return;
   vertical=Math.max(0,Math.min(pages.length-1,v));const target=pages[vertical];const cards=[...target.querySelectorAll('.scroll-card')];horizontal=Math.max(0,Math.min(cards.length-1,h));
   pages.forEach((p,i)=>{p.hidden=i!==vertical;p.inert=i!==vertical});
   cards.forEach((c,i)=>{c.hidden=i!==horizontal;c.inert=i!==horizontal});
   if(animate){const visible=cards[horizontal]||target;if(!matchMedia('(prefers-reduced-motion:reduce)').matches)visible.animate([{opacity:.45,translate:'0 8px'},{opacity:1,translate:'0 0'}],{duration:220,easing:'ease-out'})}
-  stage.scrollTop=0;target.querySelector('.card-track')?.scrollTo({left:0,behavior:'instant'});updateHeader();fit();requestAnimationFrame(updateHeader);
+  stage.scrollTop=0;target.querySelector('.card-track')?.scrollTo({left:0,behavior:'instant'});updateHeader();fit();previewHorizontalScroll(cards[horizontal]||target);requestAnimationFrame(updateHeader);
  }
  function moveBy(x,y){
   const direction=y||x;if(!direction)return;
@@ -863,7 +940,11 @@ $('quickInstall').onclick=()=> $('installHelp').onclick();$('languageButton').on
  function setup(){
   stage.onscroll=null;
   panels().forEach(p=>{p.querySelectorAll('.scroll-card').forEach(c=>{c.hidden=false;c.inert=false;if(!c.classList.contains('program-cover')&&!c.querySelector(':scope>.slide-fit-content')){const wrap=document.createElement('div');wrap.className='slide-fit-content';wrap.append(...c.childNodes);c.append(wrap)}})});
-  const cover=stage.querySelector('.cover-start');if(cover)cover.onclick=()=>go(1,0);
+  const cover=stage.querySelector('.cover-start');if(cover){cover.classList.add('scroll-cue');cover.innerHTML=scrollCue('К программам');cover.onclick=()=>go(1,0)}
+  panels().forEach((panel,index)=>{
+   if(panel.classList.contains('presentation-cover')||index===panels().length-1||panel.querySelector(':scope>.next-program-cue'))return;
+   const cue=document.createElement('button');cue.type='button';cue.className='scroll-cue next-program-cue';cue.setAttribute('aria-label','К следующей программе');cue.innerHTML=scrollCue('К следующей программе');cue.hidden=true;cue.onclick=()=>go(index+1,0);panel.append(cue);
+  });
   go(0,0,false);
  }
  stage.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse'&&e.button!==0)return;start={x:e.clientX,y:e.clientY,target:e.target,id:e.pointerId}},{passive:true});
