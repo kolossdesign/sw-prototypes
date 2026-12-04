@@ -832,6 +832,10 @@ $('quickInstall').onclick=()=> $('installHelp').onclick();$('languageButton').on
  const panels=()=>[...stage.children];
  const scrollCue=label=>'<span class="scroll-cue-track swipe-finger" aria-hidden="true"><svg viewBox="0 0 48 60" fill="none"><g class="swipe-finger-motion"><g class="swipe-finger-angle"><g class="swipe-touch"><circle cx="19" cy="17" r="12" stroke="currentColor" stroke-width="2.5" opacity=".85"/><circle cx="19" cy="17" r="7" fill="currentColor" opacity=".4"/></g><path class="swipe-hand" d="M16 35V17a3 3 0 0 1 6 0v15-7a3 3 0 0 1 6 0v8-6a3 3 0 0 1 6 0v7-4a3 3 0 0 1 6 0v12c0 8-5 13-12 13h-4c-4 0-7-2-10-5L5 40c-4-4 0-8 4-5l7 5" fill="#fff" stroke="#171717" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/></g></g></svg></span><span class="scroll-cue-label">'+label+'</span>';
 
+ const previewStorageKey='presentation-horizontal-previews-seen';
+ const seenScrollPreviews=new Set((()=>{try{return JSON.parse(sessionStorage.getItem(previewStorageKey)||'[]')}catch{return []}})());
+ const previewKey=row=>row.getAttribute('aria-label')||row.className;
+ function rememberScrollPreview(row){seenScrollPreviews.add(previewKey(row));try{sessionStorage.setItem(previewStorageKey,JSON.stringify([...seenScrollPreviews]))}catch{}}
  let cancelScrollPreview=()=>{};
  function previewHorizontalScroll(page){
   cancelScrollPreview();
@@ -848,9 +852,9 @@ $('quickInstall').onclick=()=> $('installHelp').onclick();$('languageButton').on
    if(!page.isConnected||!page.getClientRects().length){stop();return}
    // A modal can cover a freshly opened slide; postpone rather than discard its hint.
    if(document.querySelector('dialog[open]')){timer=setTimeout(ready,200);return}
-   rows=[...page.querySelectorAll('*')].filter(row=>/^(auto|scroll)$/.test(getComputedStyle(row).overflowX)&&row.clientWidth>0&&row.scrollWidth>row.clientWidth+2);
+   rows=[...page.querySelectorAll('*')].filter(row=>/^(auto|scroll)$/.test(getComputedStyle(row).overflowX)&&row.clientWidth>0&&row.scrollWidth>row.clientWidth+2&&!seenScrollPreviews.has(previewKey(row)));
    if(!rows.length){stop();return}
-   for(const row of rows){styles.set(row,{snap:row.style.scrollSnapType,behavior:row.style.scrollBehavior,start:0});row.style.scrollSnapType='none';row.style.scrollBehavior='auto';row.scrollLeft=0}
+   for(const row of rows){rememberScrollPreview(row);styles.set(row,{snap:row.style.scrollSnapType,behavior:row.style.scrollBehavior,start:0});row.style.scrollSnapType='none';row.style.scrollBehavior='auto';row.scrollLeft=0}
    started=true;page.dataset.scrollPreview='running';const begin=performance.now();
    function tick(now){if(stopped)return;if(document.querySelector('dialog[open]')){for(const [row,style] of styles)row.scrollLeft=style.start;stop();return}const t=Math.min(1,(now-begin)/1400),progress=(1-Math.cos(2*Math.PI*t))/2;for(const [row,style] of styles){const right=row.scrollWidth-row.clientWidth-style.start;const distance=right>8?Math.min(64,right):-Math.min(64,style.start);row.scrollLeft=style.start+distance*progress}if(t<1)frame=requestAnimationFrame(tick);else{for(const [row,style] of styles)row.scrollLeft=style.start;page.dataset.scrollPreview='complete';stop()}}
    frame=requestAnimationFrame(tick);
@@ -1096,7 +1100,22 @@ $('quickInstall').onclick=()=> $('installHelp').onclick();$('languageButton').on
    if(i===0){
     const video=document.createElement('button');video.className='program-video';video.innerHTML=`<img src="${A}icon-play-gold-button.svg" alt=""><span></span>`;video.querySelector('span').textContent=w.video;video.onclick=()=>say(selection.language==='ru'?'Видео о программе пока не добавлено.':w.pending);first.append(video);
     const art=document.createElement('div');art.className='club-visual';art.setAttribute('aria-hidden','true');art.innerHTML=`<div class="club-art-base"><div class="club-soil-crop"><img src="${A}club-soil-v2.png" alt=""></div><div class="club-stack"><img src="${A}club-cards-base-v2.png" alt=""><img src="${A}club-cards-overlay-v2.png" alt=""></div></div><img class="club-glass" src="${A}club-glass-v2.png" alt=""><img class="club-number" src="${A}club-number-v2.png" alt="">`;first.append(art);art.classList.add('club-layered-visual');art.querySelector('.club-stack').remove();art.querySelector('.club-glass').remove();art.querySelector('.club-number').remove();const layered=document.createElement('div');layered.className='club-source-stack';const cardScale=362.636/538;layered.style.left=(-5.13-612*cardScale)+'px';[[90,62,383,561,379],[89,220,307,558,380],[88,375,237,562,381],[86,522,172,588,371],[91,674,100,538,372]].forEach(([id,x,y,w,h],i)=>{const layer=document.createElement('div');layer.className='club-source-card';layer.style.cssText='left:'+((x-62)*cardScale)+'px;top:'+((y-100)*cardScale)+'px;width:'+(w*cardScale)+'px;height:'+(h*cardScale)+'px;z-index:'+i+';--source-delay:'+(.12+(4-i)*.06)+'s';layer.innerHTML='<img src="'+A+'club-source-'+id+'.png?v=3" alt="">';layered.append(layer)});art.append(layered);
-    const placeArt=()=>{const copyBottom=video.offsetTop+video.offsetHeight;const desired=219+(window.innerHeight-675)*.5;const room=Math.max(0,Math.min(1,(innerHeight-550)/250));const compactTop=Math.max(copyBottom+8,desired-24);const centered=(copyBottom+first.clientHeight-406*.746610237)/2;const top=innerHeight<=550?copyBottom+8:Math.max(copyBottom+8,compactTop+(centered-compactTop)*room);art.style.top=top+'px';first.style.minHeight=(top+203)+'px'};
+    const placeArt=()=>{const copyBottom=video.offsetTop+video.offsetHeight;const desired=219+(window.innerHeight-675)*.5;const room=Math.max(0,Math.min(1,(innerHeight-550)/250));const compactTop=Math.max(copyBottom+8,desired-24);const centered=(copyBottom+first.clientHeight-406*.746610237)/2;let top=innerHeight<=550?copyBottom+8:Math.max(copyBottom+8,compactTop+(centered-compactTop)*room);
+     const reference=document.querySelector('.stability-cover');
+     if(reference&&first.getClientRects().length){
+      // Measure the reference cover in the same viewport, independently of its hidden section.
+      const probe=reference.cloneNode(true);probe.hidden=false;probe.inert=true;probe.style.visibility='hidden';probe.style.pointerEvents='none';first.parentElement.append(probe);
+      const referenceVideo=probe.querySelector('.program-video'),referenceArt=probe.querySelector('.stability-visual');
+      const referenceBottom=referenceVideo.offsetTop+referenceVideo.offsetHeight;
+      const referenceCompact=Math.max(referenceBottom+8,desired-24),referenceCentered=(referenceBottom+probe.clientHeight-365.556*1.05)/2;
+      const referenceTop=innerHeight<=550?referenceBottom+8:Math.max(referenceBottom+8,referenceCompact+(referenceCentered-referenceCompact)*room);
+      const referenceTranslate=parseFloat(getComputedStyle(referenceArt).translate.split(' ')[1])||0;
+      const referenceGap=referenceTop+referenceTranslate+30*1.05-referenceBottom;
+      const clubTranslate=parseFloat(getComputedStyle(art).translate.split(' ')[1])||0;
+      top=copyBottom+referenceGap-52.86*.746610237-clubTranslate;
+      probe.remove();
+     }
+     art.style.top=top+'px';first.style.minHeight=(top+203)+'px'};
     new ResizeObserver(placeArt).observe(first);requestAnimationFrame(placeArt);
 
    }
