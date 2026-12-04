@@ -734,7 +734,7 @@ decks.programs={"title": "Программы развития бизнеса", "
   const tallRatio=Math.max(0,Math.min(1,(viewportHeight-550)/250));
   // Keep the compact collage lower; lift it gradually on taller screens.
   // Text and artwork safety takes precedence over the requested decorative lift.
-  const shift=Math.max(-48*tallRatio-28,headerBottom+textHeight+48-cardTop);
+  const shift=Math.max(-48*tallRatio-20,headerBottom+textHeight+48-cardTop);
   const textTop=headerBottom+(cardTop+shift-headerBottom-textHeight)/2;
   title.style.setProperty('--logo-safe-offset',(textTop-heading.top)+'px');
   const scale=parseFloat(getComputedStyle(art).scale)||1;
