@@ -832,10 +832,6 @@ $('quickInstall').onclick=()=> $('installHelp').onclick();$('languageButton').on
  const panels=()=>[...stage.children];
  const scrollCue=label=>'<span class="scroll-cue-track swipe-finger" aria-hidden="true"><svg viewBox="0 0 48 60" fill="none"><g class="swipe-finger-motion"><g class="swipe-finger-angle"><g class="swipe-touch"><circle cx="19" cy="17" r="12" stroke="currentColor" stroke-width="2.5" opacity=".85"/><circle cx="19" cy="17" r="7" fill="currentColor" opacity=".4"/></g><path class="swipe-hand" d="M16 35V17a3 3 0 0 1 6 0v15-7a3 3 0 0 1 6 0v8-6a3 3 0 0 1 6 0v7-4a3 3 0 0 1 6 0v12c0 8-5 13-12 13h-4c-4 0-7-2-10-5L5 40c-4-4 0-8 4-5l7 5" fill="#fff" stroke="#171717" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/></g></g></svg></span><span class="scroll-cue-label">'+label+'</span>';
 
- const previewStorageKey='presentation-horizontal-previews-seen';
- const seenScrollPreviews=new Set((()=>{try{return JSON.parse(sessionStorage.getItem(previewStorageKey)||'[]')}catch{return []}})());
- const previewKey=row=>row.getAttribute('aria-label')||row.className;
- function rememberScrollPreview(row){seenScrollPreviews.add(previewKey(row));try{sessionStorage.setItem(previewStorageKey,JSON.stringify([...seenScrollPreviews]))}catch{}}
  let cancelScrollPreview=()=>{};
  function previewHorizontalScroll(page){
   cancelScrollPreview();
@@ -852,9 +848,9 @@ $('quickInstall').onclick=()=> $('installHelp').onclick();$('languageButton').on
    if(!page.isConnected||!page.getClientRects().length){stop();return}
    // A modal can cover a freshly opened slide; postpone rather than discard its hint.
    if(document.querySelector('dialog[open]')){timer=setTimeout(ready,200);return}
-   rows=[...page.querySelectorAll('*')].filter(row=>/^(auto|scroll)$/.test(getComputedStyle(row).overflowX)&&row.clientWidth>0&&row.scrollWidth>row.clientWidth+2&&!seenScrollPreviews.has(previewKey(row)));
+   rows=[...page.querySelectorAll('*')].filter(row=>/^(auto|scroll)$/.test(getComputedStyle(row).overflowX)&&row.clientWidth>0&&row.scrollWidth>row.clientWidth+2);
    if(!rows.length){stop();return}
-   for(const row of rows){rememberScrollPreview(row);styles.set(row,{snap:row.style.scrollSnapType,behavior:row.style.scrollBehavior,start:0});row.style.scrollSnapType='none';row.style.scrollBehavior='auto';row.scrollLeft=0}
+   for(const row of rows){styles.set(row,{snap:row.style.scrollSnapType,behavior:row.style.scrollBehavior,start:0});row.style.scrollSnapType='none';row.style.scrollBehavior='auto';row.scrollLeft=0}
    started=true;page.dataset.scrollPreview='running';const begin=performance.now();
    function tick(now){if(stopped)return;if(document.querySelector('dialog[open]')){for(const [row,style] of styles)row.scrollLeft=style.start;stop();return}const t=Math.min(1,(now-begin)/1400),progress=(1-Math.cos(2*Math.PI*t))/2;for(const [row,style] of styles){const right=row.scrollWidth-row.clientWidth-style.start;const distance=right>8?Math.min(64,right):-Math.min(64,style.start);row.scrollLeft=style.start+distance*progress}if(t<1)frame=requestAnimationFrame(tick);else{for(const [row,style] of styles)row.scrollLeft=style.start;page.dataset.scrollPreview='complete';stop()}}
    frame=requestAnimationFrame(tick);
