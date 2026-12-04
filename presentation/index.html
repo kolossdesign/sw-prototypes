@@ -693,6 +693,16 @@ dialog .close,dialog .install-prompt-close,#countryPage .country-return{
 #viewer #headerInfo{bottom:calc(12px + max(var(--device-safe-bottom,0px),env(safe-area-inset-bottom,0px)))}
 /* No backdrop blur beneath the main cover swipe cue. */
 #stage .presentation-cover .scroll-cue::before{content:none;backdrop-filter:none;-webkit-backdrop-filter:none}
+
+/* Stable, quiet horizontal position markers replace transient native scrollbars. */
+#stage .months-scroll,#stage .bonus-scroll{scrollbar-width:none;-ms-overflow-style:none}
+#stage .months-scroll::-webkit-scrollbar,#stage .bonus-scroll::-webkit-scrollbar{display:none;width:0;height:0}
+#stage .horizontal-scroll-indicator{position:absolute;left:50%;transform:translateX(-50%);width:64px;height:3px;border-radius:3px;background:#6468681f;pointer-events:none;z-index:4}
+#stage .horizontal-scroll-indicator[hidden]{display:none}
+#stage .horizontal-scroll-indicator>span{display:block;height:100%;border-radius:inherit;background:#64686899;will-change:transform}
+
+#stage .custom-horizontal-scroll{scrollbar-width:none;-ms-overflow-style:none}
+#stage .custom-horizontal-scroll::-webkit-scrollbar{display:none;width:0;height:0}
 </style><style>#programVideo{position:fixed;inset:0;width:100%;height:100dvh;max-width:none;max-height:none;margin:0;padding:0;border:0;border-radius:0;background:#101010;color:#fff;overflow:hidden}
 #programVideo::backdrop{background:#000}
 .video-screen{position:relative;width:100%;aspect-ratio:16/9;background:#000;margin-top:0;display:flex;align-items:center;justify-content:center}
@@ -860,6 +870,27 @@ $('quickInstall').onclick=()=> $('installHelp').onclick();$('languageButton').on
   timer=setTimeout(ready,100);
  }
 
+ const horizontalIndicators=new WeakMap();
+ function syncHorizontalIndicators(){
+  [...stage.querySelectorAll('*')].filter(row=>row.matches('.months-scroll,.bonus-scroll,.custom-horizontal-scroll')||(/^(auto|scroll)$/.test(getComputedStyle(row).overflowX)&&row.clientWidth>0&&row.scrollWidth>row.clientWidth+2)).forEach(row=>{
+   if(!row.getClientRects().length)return;
+   row.classList.add('custom-horizontal-scroll');
+   if(getComputedStyle(row.parentElement).position==='static')row.parentElement.style.position='relative';
+   let indicator=horizontalIndicators.get(row);
+   if(!indicator){
+    indicator=document.createElement('div');indicator.className='horizontal-scroll-indicator';indicator.setAttribute('aria-hidden','true');indicator.append(document.createElement('span'));row.parentElement.append(indicator);horizontalIndicators.set(row,indicator);
+    row.addEventListener('scroll',()=>positionHorizontalIndicator(row,indicator),{passive:true});
+   }
+   positionHorizontalIndicator(row,indicator);
+  });
+ }
+ function positionHorizontalIndicator(row,indicator){
+  const max=row.scrollWidth-row.clientWidth;indicator.hidden=max<=2;if(indicator.hidden)return;
+  const host=row.parentElement,hostRect=host.getBoundingClientRect(),rowRect=row.getBoundingClientRect(),scale=hostRect.width/host.offsetWidth||1;
+  indicator.style.top=((rowRect.bottom-hostRect.top)/scale-6)+'px';
+  const width=indicator.clientWidth,thumb=Math.max(12,width*row.clientWidth/row.scrollWidth),progress=Math.max(0,Math.min(1,row.scrollLeft/max));
+  indicator.firstElementChild.style.width=thumb+'px';indicator.firstElementChild.style.transform='translateX('+((width-thumb)*progress)+'px)';
+ }
  function updateHeader(){
   const pages=panels(),active=pages[vertical];if(!active)return;
   let infoButton=document.getElementById('headerInfo');
@@ -920,7 +951,7 @@ $('quickInstall').onclick=()=> $('installHelp').onclick();$('languageButton').on
   });
   stage.querySelectorAll('.has-next-program-cue .designed-bonus').forEach(host=>{
    const wrap=host.closest('.slide-fit-content'),groups=host.querySelector('.bonus-groups');if(!wrap||!groups||!host.offsetHeight)return;
-   const available=wrap.clientHeight*slideScale,needed=groups.getBoundingClientRect().bottom-wrap.getBoundingClientRect().top;
+   const available=wrap.clientHeight*slideScale,needed=Math.max(groups.getBoundingClientRect().bottom,host.querySelector('.bonus-scroll').getBoundingClientRect().bottom+8)-wrap.getBoundingClientRect().top;
    if(needed>available)wrap.style.scale=available/needed;
   });
   stage.querySelectorAll('.designed-steps').forEach(host=>{
@@ -938,6 +969,7 @@ $('quickInstall').onclick=()=> $('installHelp').onclick();$('languageButton').on
    art.style.bottom='auto';
   });
 
+  syncHorizontalIndicators();
   const info=document.getElementById('headerInfo');
   if(info)info.style.removeProperty('bottom');
  }
