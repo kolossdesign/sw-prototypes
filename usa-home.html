@@ -3667,12 +3667,20 @@ button:focus-visible, [role="tabpanel"]:focus-visible {
   }
   .mobile-figma-picks .mobile-picks-rail {
     align-items: flex-start;
+    align-self: flex-start;
+    width: calc(100% + 40px);
+    margin-inline: -20px;
+    padding-inline: 20px;
     overflow-x: auto;
     scrollbar-width: none;
+    scroll-padding-inline: 20px;
     scroll-snap-type: x mandatory;
   }
   .mobile-picks-rail > * {
     scroll-snap-align: start;
+  }
+  .mobile-picks-rail > * > :last-child, .mobile-picks-rail p[class*="w-["] {
+    width: 100%;
   }
   .trust {
     width: 390px;
@@ -3690,7 +3698,10 @@ button:focus-visible, [role="tabpanel"]:focus-visible {
   .trust [role="tablist"] {
     flex-wrap: nowrap;
     justify-content: flex-start;
-    max-width: 100%;
+    width: calc(100% + 40px);
+    max-width: none;
+    margin-inline: -20px;
+    padding-inline: 20px;
     overflow-x: auto;
     scrollbar-width: none;
   }
